@@ -30,7 +30,7 @@ class ExchangeServerTest {
     void startServer() throws IOException {
         MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
         SessionRegistry sessions = new SessionRegistry();
-        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions);
+        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions, trades -> { });
         server = new ExchangeServer(0, new CommandParser(), executor, sessions);
         serverThread = new Thread(server::serve);
         serverThread.start();

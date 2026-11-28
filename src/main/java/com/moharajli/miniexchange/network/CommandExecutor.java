@@ -8,6 +8,7 @@ import com.moharajli.miniexchange.domain.OwnerId;
 import com.moharajli.miniexchange.domain.PriceLevel;
 import com.moharajli.miniexchange.domain.Trade;
 import com.moharajli.miniexchange.engine.MatchingEngine;
+import com.moharajli.miniexchange.persistence.TradeRecorder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,14 +18,17 @@ public class CommandExecutor {
     private final MatchingEngine engine;
     private final IdGenerator ids;
     private final Notifier notifier;
+    private final TradeRecorder tradeRecorder;
 
-    public CommandExecutor(MatchingEngine engine, IdGenerator ids, Notifier notifier) {
+    public CommandExecutor(MatchingEngine engine, IdGenerator ids, Notifier notifier, TradeRecorder tradeRecorder) {
         Validation.requireNotNull(engine, "Matching engine");
         Validation.requireNotNull(ids, "Id generator");
         Validation.requireNotNull(notifier, "Notifier");
+        Validation.requireNotNull(tradeRecorder, "Trade recorder");
         this.engine = engine;
         this.ids = ids;
         this.notifier = notifier;
+        this.tradeRecorder = tradeRecorder;
     }
 
     public List<String> execute(Command command, OwnerId ownerId) {
@@ -49,6 +53,7 @@ public class CommandExecutor {
                 notifier.notifyOwner(counterparty, line);
             }
         }
+        tradeRecorder.record(trades);
         return replies;
     }
 

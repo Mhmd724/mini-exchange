@@ -3,6 +3,7 @@ package com.moharajli.miniexchange.network;
 import com.moharajli.miniexchange.common.IdGenerator;
 import com.moharajli.miniexchange.domain.OrderBook;
 import com.moharajli.miniexchange.domain.Side;
+import com.moharajli.miniexchange.domain.Trade;
 import com.moharajli.miniexchange.engine.MatchingEngine;
 import com.moharajli.miniexchange.domain.OwnerId;
 
@@ -21,12 +22,13 @@ class CommandExecutorTest {
 
     private CommandExecutor executor;
     private final List<String> notifications = new ArrayList<>();
+    private final List<Trade> recorded = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
         executor = new CommandExecutor(engine, new IdGenerator(),
-                (owner, line) -> notifications.add(owner.value() + " " + line));
+                (owner, line) -> notifications.add(owner.value() + " " + line), recorded::addAll);
     }
 
     @Test
@@ -41,6 +43,16 @@ class CommandExecutorTest {
         List<String> replies = executor.execute(new PlaceOrder(Side.BUY, 100, 15000), new OwnerId(1));
 
         assertEquals(List.of("ACCEPTED 2", "TRADE 2 1 100 15000"), replies);
+    }
+
+    @Test
+    void placeRecordsItsTrades() {
+        executor.execute(new PlaceOrder(Side.SELL, 100, 15000), new OwnerId(1));
+        executor.execute(new PlaceOrder(Side.BUY, 100, 15000), new OwnerId(2));
+
+        assertEquals(1, recorded.size());
+        assertEquals(2, recorded.get(0).buy().orderId());
+        assertEquals(1, recorded.get(0).sell().orderId());
     }
 
     @Test

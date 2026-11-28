@@ -21,7 +21,7 @@ public final class Main {
     public static void main(String[] args) throws IOException {
         SessionRegistry sessions = new SessionRegistry();
         MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.systemUTC());
-        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions);
+        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions, trades -> { });
 
         try (ExchangeServer server = new ExchangeServer(PORT, new CommandParser(), executor, sessions)) {
             System.out.println("MiniExchange listening on port " + server.port());
