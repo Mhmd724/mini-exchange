@@ -13,8 +13,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -40,13 +38,7 @@ class JdbcTradeRepositoryTest {
 
     @BeforeAll
     static void createSchema() throws IOException, SQLException {
-        String schema;
-        try (InputStream in = JdbcTradeRepositoryTest.class.getResourceAsStream("/db/schema.sql")) {
-            schema = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        try (Connection connection = connectToContainer(); Statement statement = connection.createStatement()) {
-            statement.execute(schema);
-        }
+        Schema.create(JdbcTradeRepositoryTest::connectToContainer);
     }
 
     @BeforeEach
