@@ -15,6 +15,16 @@ import java.util.List;
 
 public class CommandExecutor {
 
+    private static final List<String> HELP_LINES = List.of(
+            "HELP",
+            "BUY <quantity> <price>",
+            "SELL <quantity> <price>",
+            "CANCEL <orderId>",
+            "BOOK",
+            "ORDERS",
+            "HELP",
+            "END");
+
     private final MatchingEngine engine;
     private final IdGenerator ids;
     private final Notifier notifier;
@@ -37,6 +47,7 @@ public class CommandExecutor {
             case CancelOrder cancel -> cancel(cancel, ownerId);
             case ShowBook show -> showBook();
             case ListOrders list -> listOrders(ownerId);
+            case Help help -> HELP_LINES;
         };
     }
 

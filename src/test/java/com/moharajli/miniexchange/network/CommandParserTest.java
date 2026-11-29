@@ -43,6 +43,11 @@ class CommandParserTest {
     }
 
     @Test
+    void parsesHelp() {
+        assertEquals(new Help(), parser.parse("HELP"));
+    }
+
+    @Test
     void rejectsOrdersWithExtraWords() {
         assertThrows(IllegalArgumentException.class, () -> parser.parse("ORDERS 5"));
     }
