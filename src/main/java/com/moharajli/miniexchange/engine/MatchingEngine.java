@@ -41,6 +41,10 @@ public class MatchingEngine {
         return withLock(book::depth);
     }
 
+    public List<Order> ordersOf(OwnerId ownerId) {
+        return withLock(() -> book.ordersOf(ownerId));
+    }
+
     private Optional<Order> bestOpposite(Side side) {
         return switch (side) {
             case BUY -> book.bestAsk();

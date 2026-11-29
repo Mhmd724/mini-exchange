@@ -272,4 +272,26 @@ class OrderBookTest {
         assertTrue(book.cancel(1, new OwnerId(2)).isEmpty());
         assertEquals(order, book.bestBid().orElseThrow());
     }
+
+    @Test
+    void ordersOfListsOnlyThatOwnersOrdersSortedById() {
+        OwnerId me = new OwnerId(1);
+        Order mySell = new Order(3, me, Side.SELL, 30, 15200);
+        Order myBuy = new Order(1, me, Side.BUY, 100, 15000);
+        book.add(mySell);
+        book.add(myBuy);
+        book.add(new Order(2, new OwnerId(2), Side.BUY, 50, 15000));
+
+        assertEquals(List.of(myBuy, mySell), book.ordersOf(me));
+    }
+
+    @Test
+    void ordersOfShowsRemainingQuantityAfterPartialFill() {
+        OwnerId me = new OwnerId(1);
+        book.add(new Order(1, me, Side.SELL, 30, 15000));
+
+        book.fillBestAsk(10);
+
+        assertEquals(List.of(new Order(1, me, Side.SELL, 20, 15000)), book.ordersOf(me));
+    }
 }

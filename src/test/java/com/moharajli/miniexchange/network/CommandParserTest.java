@@ -38,6 +38,16 @@ class CommandParserTest {
     }
 
     @Test
+    void parsesOrders() {
+        assertEquals(new ListOrders(), parser.parse("orders"));
+    }
+
+    @Test
+    void rejectsOrdersWithExtraWords() {
+        assertThrows(IllegalArgumentException.class, () -> parser.parse("ORDERS 5"));
+    }
+
+    @Test
     void toleratesExtraSpacesAndLowercase() {
         assertEquals(new PlaceOrder(Side.BUY, 100, 15000), parser.parse("  buy   100  15000 "));
     }

@@ -36,6 +36,7 @@ public class CommandExecutor {
             case PlaceOrder place -> place(place, ownerId);
             case CancelOrder cancel -> cancel(cancel, ownerId);
             case ShowBook show -> showBook();
+            case ListOrders list -> listOrders(ownerId);
         };
     }
 
@@ -74,6 +75,16 @@ public class CommandExecutor {
         }
         for (PriceLevel level : depth.bids()) {
             lines.add(formatLevel("BID", level));
+        }
+        lines.add("END");
+        return lines;
+    }
+
+    private List<String> listOrders(OwnerId ownerId) {
+        List<String> lines = new ArrayList<>();
+        lines.add("ORDERS");
+        for (Order order : engine.ordersOf(ownerId)) {
+            lines.add("ORDER " + order.id() + " " + order.side() + " " + order.quantity() + "@" + order.price());
         }
         lines.add("END");
         return lines;

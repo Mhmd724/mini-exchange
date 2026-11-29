@@ -88,6 +88,18 @@ class BookSide {
         return depth;
     }
 
+    List<Order> ordersOf(OwnerId ownerId) {
+        List<Order> mine = new ArrayList<>();
+        for (Deque<Order> queue : levels.values()) {
+            for (Order order : queue) {
+                if (order.ownerId().equals(ownerId)) {
+                    mine.add(order);
+                }
+            }
+        }
+        return mine;
+    }
+
     private void removeBest() {
         Map.Entry<Long, Deque<Order>> level = bestLevel("remove");
         Deque<Order> queue = level.getValue();

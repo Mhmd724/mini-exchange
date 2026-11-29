@@ -18,6 +18,7 @@ public class CommandParser {
             case "SELL" -> placeOrder(Side.SELL, tokens);
             case "CANCEL" -> cancelOrder(tokens);
             case "BOOK" -> showBook(tokens);
+            case "ORDERS" -> listOrders(tokens);
             default -> throw new IllegalArgumentException("unknown command: " + tokens[0]);
         };
     }
@@ -35,6 +36,11 @@ public class CommandParser {
     private Command showBook(String[] tokens) {
         requirePartCount(tokens, 1);
         return new ShowBook();
+    }
+
+    private Command listOrders(String[] tokens) {
+        requirePartCount(tokens, 1);
+        return new ListOrders();
     }
 
     private void requirePartCount(String[] tokens, int expected) {

@@ -1,6 +1,8 @@
 package com.moharajli.miniexchange.domain;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 public class OrderBook {
@@ -34,6 +36,13 @@ public class OrderBook {
 
     public BookDepth depth() {
         return new BookDepth(bids.depth(), asks.depth());
+    }
+
+    public List<Order> ordersOf(OwnerId ownerId) {
+        List<Order> mine = new ArrayList<>(bids.ordersOf(ownerId));
+        mine.addAll(asks.ordersOf(ownerId));
+        mine.sort(Comparator.comparingLong(Order::id));
+        return mine;
     }
 
     private BookSide sideFor(Side side) {

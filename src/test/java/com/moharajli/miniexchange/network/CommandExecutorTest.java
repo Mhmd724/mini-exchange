@@ -111,4 +111,14 @@ class CommandExecutorTest {
 
         assertEquals(List.of(), notifications);
     }
+
+    @Test
+    void ordersListsOnlyMyOpenOrdersWithRemainingQuantity() {
+        executor.execute(new PlaceOrder(Side.SELL, 30, 15000), new OwnerId(1));
+        executor.execute(new PlaceOrder(Side.BUY, 50, 14900), new OwnerId(2));
+        executor.execute(new PlaceOrder(Side.BUY, 10, 15000), new OwnerId(2));
+
+        assertEquals(List.of("ORDERS", "ORDER 1 SELL 20@15000", "END"),
+                executor.execute(new ListOrders(), new OwnerId(1)));
+    }
 }
