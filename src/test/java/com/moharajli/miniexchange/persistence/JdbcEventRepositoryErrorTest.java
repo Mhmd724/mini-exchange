@@ -1,8 +1,6 @@
 package com.moharajli.miniexchange.persistence;
 
-import com.moharajli.miniexchange.domain.OwnerId;
-import com.moharajli.miniexchange.domain.Trade;
-import com.moharajli.miniexchange.domain.TradeSide;
+import com.moharajli.miniexchange.engine.OrderCancelled;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JdbcTradeRepositoryErrorTest {
+class JdbcEventRepositoryErrorTest {
 
     @Test
     void connectionErrorsAreRetryable() {
@@ -30,12 +28,10 @@ class JdbcTradeRepositoryErrorTest {
     }
 
     private static RepositoryException saveWithFailingConnection(String sqlState) {
-        JdbcTradeRepository repository = new JdbcTradeRepository(() -> {
+        JdbcEventRepository repository = new JdbcEventRepository(() -> {
             throw new SQLException("simulated failure", sqlState);
         });
-        Trade trade = new Trade(new TradeSide(2, new OwnerId(7)), new TradeSide(1, new OwnerId(9)),
-                100, 15000, Instant.EPOCH);
 
-        return assertThrows(RepositoryException.class, () -> repository.save(trade));
+        return assertThrows(RepositoryException.class, () -> repository.save(new OrderCancelled(1, Instant.EPOCH)));
     }
 }
