@@ -1,0 +1,78 @@
+package com.moharajli.miniexchange;
+
+import com.moharajli.miniexchange.common.IdGenerator;
+import com.moharajli.miniexchange.domain.OrderBook;
+import com.moharajli.miniexchange.engine.MatchingEngine;
+import com.moharajli.miniexchange.network.CommandExecutor;
+import com.moharajli.miniexchange.network.CommandParser;
+import com.moharajli.miniexchange.network.ExchangeServer;
+import com.moharajli.miniexchange.network.SessionRegistry;
+import com.moharajli.miniexchange.persistence.ConnectionFactory;
+import com.moharajli.miniexchange.persistence.JdbcTradeRepository;
+import com.moharajli.miniexchange.persistence.Schema;
+import com.moharajli.miniexchange.persistence.TradeWriter;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+
+/**
+ * Builds and owns the whole running system: database writer, engine and TCP server.
+ * Used by Main in production and by the end-to-end test, so both run the same wiring.
+ */
+public final class Exchange implements AutoCloseable {
+
+    private static final int QUEUE_CAPACITY = 10_000;
+    private static final Duration INITIAL_BACKOFF = Duration.ofMillis(100);
+    private static final Duration MAX_BACKOFF = Duration.ofSeconds(5);
+
+    private final JdbcTradeRepository repository;
+    private final TradeWriter writer;
+    private final ExchangeServer server;
+
+    private Exchange(JdbcTradeRepository repository, TradeWriter writer, ExchangeServer server) {
+        this.repository = repository;
+        this.writer = writer;
+        this.server = server;
+    }
+
+    public static Exchange start(ConnectionFactory connections, int port) throws IOException, SQLException {
+        Schema.create(connections);
+
+        JdbcTradeRepository repository = new JdbcTradeRepository(connections);
+        TradeWriter writer = new TradeWriter(repository, QUEUE_CAPACITY, INITIAL_BACKOFF, MAX_BACKOFF);
+        writer.start();
+
+        SessionRegistry sessions = new SessionRegistry();
+        MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.systemUTC());
+        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions, writer);
+        try {
+            ExchangeServer server = new ExchangeServer(port, new CommandParser(), executor, sessions);
+            return new Exchange(repository, writer, server);
+        } catch (IOException e) {
+            writer.close();
+            repository.close();
+            throw e;
+        }
+    }
+
+    public int port() {
+        return server.port();
+    }
+
+    public void serve() {
+        server.serve();
+    }
+
+    @Override
+    public void close() {
+        try {
+            server.close();
+        } catch (IOException e) {
+            System.err.println("Could not close the server: " + e.getMessage());
+        }
+        writer.close();
+        repository.close();
+    }
+}
