@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,13 +24,14 @@ class MatchingEngineTest {
 
     private static final Instant NOW = Instant.EPOCH;
 
+    private final List<OrderEvent> recorded = new ArrayList<>();
     private OrderBook book;
     private MatchingEngine engine;
 
     @BeforeEach
     void setUp() {
         book = new OrderBook();
-        engine = new MatchingEngine(book, Clock.fixed(NOW, ZoneOffset.UTC));
+        engine = new MatchingEngine(book, Clock.fixed(NOW, ZoneOffset.UTC), recorded::addAll);
     }
 
     @Test
@@ -199,5 +201,36 @@ class MatchingEngineTest {
         assertTrue(cancelled.isPresent());
         assertEquals(1, cancelled.get().id());
         assertTrue(book.bestBid().isEmpty());
+    }
+
+    @Test
+    void submitRecordsAcceptedBeforeItsTrades() {
+        Order sell = new Order(1, new OwnerId(1), Side.SELL, 100, 15000);
+        Order buy = new Order(2, new OwnerId(2), Side.BUY, 60, 15000);
+
+        engine.submit(sell);
+        List<Trade> trades = engine.submit(buy);
+
+        assertEquals(List.of(
+                new OrderAccepted(sell, NOW),
+                new OrderAccepted(buy, NOW),
+                new TradeExecuted(trades.get(0))), recorded);
+    }
+
+    @Test
+    void cancelRecordsOrderCancelled() {
+        engine.submit(new Order(1, new OwnerId(1), Side.BUY, 10, 100));
+        recorded.clear();
+
+        engine.cancel(1, new OwnerId(1));
+
+        assertEquals(List.of(new OrderCancelled(1, NOW)), recorded);
+    }
+
+    @Test
+    void unknownCancelRecordsNothing() {
+        engine.cancel(99, new OwnerId(1));
+
+        assertTrue(recorded.isEmpty());
     }
 }

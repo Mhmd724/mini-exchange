@@ -8,9 +8,9 @@ import com.moharajli.miniexchange.network.CommandParser;
 import com.moharajli.miniexchange.network.ExchangeServer;
 import com.moharajli.miniexchange.network.SessionRegistry;
 import com.moharajli.miniexchange.persistence.ConnectionFactory;
-import com.moharajli.miniexchange.persistence.JdbcTradeRepository;
+import com.moharajli.miniexchange.persistence.EventWriter;
+import com.moharajli.miniexchange.persistence.JdbcEventRepository;
 import com.moharajli.miniexchange.persistence.Schema;
-import com.moharajli.miniexchange.persistence.TradeWriter;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -27,11 +27,11 @@ public final class Exchange implements AutoCloseable {
     private static final Duration INITIAL_BACKOFF = Duration.ofMillis(100);
     private static final Duration MAX_BACKOFF = Duration.ofSeconds(5);
 
-    private final JdbcTradeRepository repository;
-    private final TradeWriter writer;
+    private final JdbcEventRepository repository;
+    private final EventWriter writer;
     private final ExchangeServer server;
 
-    private Exchange(JdbcTradeRepository repository, TradeWriter writer, ExchangeServer server) {
+    private Exchange(JdbcEventRepository repository, EventWriter writer, ExchangeServer server) {
         this.repository = repository;
         this.writer = writer;
         this.server = server;
@@ -40,13 +40,13 @@ public final class Exchange implements AutoCloseable {
     public static Exchange start(ConnectionFactory connections, int port) throws IOException, SQLException {
         Schema.create(connections);
 
-        JdbcTradeRepository repository = new JdbcTradeRepository(connections);
-        TradeWriter writer = new TradeWriter(repository, QUEUE_CAPACITY, INITIAL_BACKOFF, MAX_BACKOFF);
+        JdbcEventRepository repository = new JdbcEventRepository(connections);
+        EventWriter writer = new EventWriter(repository, QUEUE_CAPACITY, INITIAL_BACKOFF, MAX_BACKOFF);
         writer.start();
 
         SessionRegistry sessions = new SessionRegistry();
-        MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.systemUTC());
-        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions, writer);
+        MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.systemUTC(), writer);
+        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions);
         try {
             ExchangeServer server = new ExchangeServer(port, new CommandParser(), executor, sessions);
             return new Exchange(repository, writer, server);

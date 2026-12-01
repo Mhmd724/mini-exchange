@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
@@ -20,21 +21,33 @@ import java.util.function.Supplier;
 public class MatchingEngine {
     private final OrderBook book;
     private final Clock clock;
+    private final EventRecorder recorder;
     private final ReentrantLock lock = new ReentrantLock();
 
-    public MatchingEngine(OrderBook book, Clock clock) {
+    public MatchingEngine(OrderBook book, Clock clock, EventRecorder recorder) {
         Validation.requireNotNull(book, "Order Book");
         Validation.requireNotNull(clock, "Clock");
+        Validation.requireNotNull(recorder, "Event recorder");
         this.book = book;
         this.clock = clock;
+        this.recorder = recorder;
     }
 
     public List<Trade> submit(Order incoming) {
-        return withLock(() -> match(incoming));
+        return withLock(() -> {
+            Instant now = clock.instant();                          // one time for the order and its trades
+            List<Trade> trades = match(incoming, now);
+            recorder.record(eventsOf(incoming, trades, now));       // inside the lock: queue order = engine order
+            return trades;
+        });
     }
 
     public Optional<Order> cancel(long id, OwnerId ownerId) {
-        return withLock(() -> book.cancel(id, ownerId));                 // the book owns its data; the engine only routes
+        return withLock(() -> {
+            Optional<Order> cancelled = book.cancel(id, ownerId);   // the book owns its data; the engine only routes
+            cancelled.ifPresent(order -> recorder.record(List.of(new OrderCancelled(order.id(), clock.instant()))));
+            return cancelled;
+        });
     }
 
     public BookDepth depth() {
@@ -66,14 +79,14 @@ public class MatchingEngine {
         }
     }
 
-    private Trade createTrade(Order incoming, Order resting, long quantity) {
+    private Trade createTrade(Order incoming, Order resting, long quantity, Instant now) {
         Order buyer = incoming.side() == Side.BUY ? incoming : resting;
         Order seller = incoming.side() == Side.SELL ? incoming : resting;
 
-        return new Trade(TradeSide.of(buyer), TradeSide.of(seller), quantity, resting.price(), clock.instant());
+        return new Trade(TradeSide.of(buyer), TradeSide.of(seller), quantity, resting.price(), now);
     }
 
-    private List<Trade> match(Order incoming) {
+    private List<Trade> match(Order incoming, Instant now) {
         long remaining = incoming.quantity();
         List<Trade> trades = new ArrayList<>();
 
@@ -83,8 +96,8 @@ public class MatchingEngine {
                 break ;
             }
 
-            long quantity = Math.min(remaining, resting.get().quantity());
-            trades.add(createTrade(incoming, resting.get(), quantity));
+            long quantity = Math.min(remaining, resting.get().quantity());      // never more than either side has left
+            trades.add(createTrade(incoming, resting.get(), quantity, now));
             fillBestOpposite(incoming.side(), quantity);
             remaining -= quantity;
         }
@@ -93,6 +106,15 @@ public class MatchingEngine {
             book.add(incoming.withQuantity(remaining));      // the leftover rests
         }
         return trades;
+    }
+
+    private static List<OrderEvent> eventsOf(Order incoming, List<Trade> trades, Instant now) {
+        List<OrderEvent> events = new ArrayList<>();
+        events.add(new OrderAccepted(incoming, now));       // always before its trades
+        for (Trade trade : trades) {
+            events.add(new TradeExecuted(trade));
+        }
+        return events;
     }
 
     private <T> T withLock(Supplier<T> action) {

@@ -33,6 +33,9 @@ public final class JdbcEventRepository implements EventRepository, AutoCloseable
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """;
 
+    // Never goes negative: the engine sets a trade's quantity to min(both orders' leftovers), and
+    // this table has received every earlier fill in the same order. If it ever would (a double save
+    // or a bug), the CHECK on remaining_quantity refuses it and the whole transaction rolls back.
     private static final String FILL_ORDER = """
             UPDATE orders
             SET remaining_quantity = remaining_quantity - ?,

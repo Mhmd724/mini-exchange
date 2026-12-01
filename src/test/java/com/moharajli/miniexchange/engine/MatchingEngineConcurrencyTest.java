@@ -29,7 +29,7 @@ class MatchingEngineConcurrencyTest {
 
     @Test
     void concurrentOrdersAllMatchWithoutLoss() throws Exception {
-        MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+        MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), events -> { });
         AtomicLong ids = new AtomicLong();
         AtomicLong traded = new AtomicLong();
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
