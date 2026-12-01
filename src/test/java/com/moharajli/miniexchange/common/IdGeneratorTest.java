@@ -9,6 +9,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IdGeneratorTest {
@@ -16,6 +17,16 @@ class IdGeneratorTest {
     @Test
     void firstIdIsOne() {
         assertEquals(1, new IdGenerator().next());
+    }
+
+    @Test
+    void continuesAfterTheLastUsedId() {
+        assertEquals(43, new IdGenerator(42).next());
+    }
+
+    @Test
+    void rejectsNegativeLastUsedId() {
+        assertThrows(IllegalArgumentException.class, () -> new IdGenerator(-1));
     }
 
     @Test
