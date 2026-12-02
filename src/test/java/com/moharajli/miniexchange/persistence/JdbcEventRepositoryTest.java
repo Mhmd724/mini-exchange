@@ -105,6 +105,29 @@ class JdbcEventRepositoryTest {
         assertFalse(error.retryable());
     }
 
+    @Test
+    void databaseRefusesATradeForAnUnknownOrder() {
+        SQLException error = assertThrows(SQLException.class, () -> execute("""
+                INSERT INTO trades (buy_order_id, sell_order_id, buy_owner_id, sell_owner_id, quantity, price, executed_at)
+                VALUES (1, 2, 9, 7, 60, 15000, now())
+                """));
+
+        assertEquals("23503", error.getSQLState());          // 23503 = foreign key violation
+    }
+
+    @Test
+    void databaseRefusesATradeWithTheWrongOwner() {
+        repository.save(new OrderAccepted(new Order(1, SELLER, Side.SELL, 100, 15000), AT));
+        repository.save(new OrderAccepted(new Order(2, BUYER, Side.BUY, 60, 15000), AT));
+
+        SQLException error = assertThrows(SQLException.class, () -> execute("""
+                INSERT INTO trades (buy_order_id, sell_order_id, buy_owner_id, sell_owner_id, quantity, price, executed_at)
+                VALUES (2, 1, 99, 7, 60, 15000, now())
+                """));                                     // order 2 belongs to owner 9, not 99
+
+        assertEquals("23503", error.getSQLState());
+    }
+
     private static Trade trade(long buyOrderId, long sellOrderId, long quantity) {
         return new Trade(new TradeSide(buyOrderId, BUYER), new TradeSide(sellOrderId, SELLER), quantity, 15000, AT);
     }
