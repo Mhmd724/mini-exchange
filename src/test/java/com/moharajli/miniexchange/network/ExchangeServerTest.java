@@ -25,7 +25,7 @@ class ExchangeServerTest {
         MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), events -> { });
         SessionRegistry sessions = new SessionRegistry();
         CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions);
-        server = new ExchangeServer(0, new CommandParser(), executor, sessions);
+        server = new ExchangeServer(0, new CommandParser(), executor, sessions, new IdGenerator());
         serverThread = new Thread(server::serve);
         serverThread.start();
     }

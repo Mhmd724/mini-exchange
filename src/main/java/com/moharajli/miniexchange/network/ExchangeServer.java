@@ -14,19 +14,21 @@ public class ExchangeServer implements AutoCloseable {
 
     private final ServerSocket serverSocket;
     private final ExecutorService clients = Executors.newCachedThreadPool();
-    private final IdGenerator ownerIds = new IdGenerator();
+    private final IdGenerator ownerIds;
     private final CommandParser parser;
     private final CommandExecutor executor;
     private final SessionRegistry sessions;
 
     public ExchangeServer(int port, CommandParser parser, CommandExecutor executor,
-                          SessionRegistry sessions) throws IOException {
+                          SessionRegistry sessions, IdGenerator ownerIds) throws IOException {
         Validation.requireNotNull(parser, "Command parser");
         Validation.requireNotNull(executor, "Command executor");
         Validation.requireNotNull(sessions, "Session registry");
+        Validation.requireNotNull(ownerIds, "Owner id generator");
         this.parser = parser;
         this.executor = executor;
         this.sessions = sessions;
+        this.ownerIds = ownerIds;
         this.serverSocket = new ServerSocket(port);
     }
 

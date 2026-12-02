@@ -10,6 +10,7 @@ import com.moharajli.miniexchange.network.SessionRegistry;
 import com.moharajli.miniexchange.persistence.ConnectionFactory;
 import com.moharajli.miniexchange.persistence.EventWriter;
 import com.moharajli.miniexchange.persistence.JdbcEventRepository;
+import com.moharajli.miniexchange.persistence.JdbcOrderRecovery;
 import com.moharajli.miniexchange.persistence.Schema;
 
 import java.io.IOException;
@@ -39,16 +40,25 @@ public final class Exchange implements AutoCloseable {
 
     public static Exchange start(ConnectionFactory connections, int port) throws IOException, SQLException {
         Schema.create(connections);
+        Clock clock = Clock.systemUTC();
+
+        JdbcOrderRecovery recovery = new JdbcOrderRecovery(connections);    // before the writer starts: nothing else writes yet
+        int cancelled = recovery.cancelOpenOrders(clock.instant());
+        if (cancelled > 0) {
+            System.out.println("Cancelled " + cancelled + " order(s) left open by the previous run");
+        }
+        IdGenerator orderIds = new IdGenerator(recovery.lastOrderId());
+        IdGenerator ownerIds = new IdGenerator(recovery.lastOwnerId());
 
         JdbcEventRepository repository = new JdbcEventRepository(connections);
         EventWriter writer = new EventWriter(repository, QUEUE_CAPACITY, INITIAL_BACKOFF, MAX_BACKOFF);
         writer.start();
 
         SessionRegistry sessions = new SessionRegistry();
-        MatchingEngine engine = new MatchingEngine(new OrderBook(), Clock.systemUTC(), writer);
-        CommandExecutor executor = new CommandExecutor(engine, new IdGenerator(), sessions);
+        MatchingEngine engine = new MatchingEngine(new OrderBook(), clock, writer);
+        CommandExecutor executor = new CommandExecutor(engine, orderIds, sessions);
         try {
-            ExchangeServer server = new ExchangeServer(port, new CommandParser(), executor, sessions);
+            ExchangeServer server = new ExchangeServer(port, new CommandParser(), executor, sessions, ownerIds);
             return new Exchange(repository, writer, server);
         } catch (IOException e) {
             writer.close();
