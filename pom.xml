@@ -58,6 +58,8 @@
   </dependencies>
 
   <build>
+    <finalName>miniexchange</finalName>  <!-- always target/miniexchange.jar, a fixed name for run.sh -->
+
     <pluginManagement><!-- lock down plugins versions to avoid using Maven defaults (may be moved to parent pom) -->
       <plugins>
         <!-- clean lifecycle, see https://maven.apache.org/ref/current/maven-core/lifecycles.html#clean_Lifecycle -->
@@ -101,5 +103,33 @@
         </plugin>
       </plugins>
     </pluginManagement>
+
+    <plugins>
+      <!-- At the package phase: pour our classes + runtime libraries into one runnable jar -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.2</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <!-- writes "Main-Class" so that java -jar knows where to start -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>com.moharajli.miniexchange.Main</mainClass>
+                </transformer>
+                <!-- merges same-named META-INF/services files instead of overwriting them -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
   </build>
 </project>
