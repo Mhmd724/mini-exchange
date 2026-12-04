@@ -20,6 +20,7 @@ public class CommandParser {
             case "BOOK" -> showBook(tokens);
             case "ORDERS" -> listOrders(tokens);
             case "HELP" -> help(tokens);
+            case "QUIT" -> quit(tokens);
             default -> throw new IllegalArgumentException("unknown command: " + tokens[0]);
         };
     }
@@ -47,6 +48,11 @@ public class CommandParser {
     private Command help(String[] tokens) {
         requirePartCount(tokens, 1);
         return new Help();
+    }
+
+    private Command quit(String[] tokens) {
+        requirePartCount(tokens, 1);
+        return new Quit();
     }
 
     private void requirePartCount(String[] tokens, int expected) {

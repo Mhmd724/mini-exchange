@@ -113,7 +113,12 @@ class CommandExecutorTest {
     @Test
     void helpListsEveryCommand() {
         assertEquals(List.of("HELP", "BUY <quantity> <price>", "SELL <quantity> <price>",
-                        "CANCEL <orderId>", "BOOK", "ORDERS", "HELP", "END"),
+                        "CANCEL <orderId>", "BOOK", "ORDERS", "HELP", "QUIT", "END"),
                 executor.execute(new Help(), new OwnerId(1)));
+    }
+
+    @Test
+    void quitSaysBye() {
+        assertEquals(List.of("BYE"), executor.execute(new Quit(), new OwnerId(1)));
     }
 }

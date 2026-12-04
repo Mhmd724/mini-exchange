@@ -28,4 +28,11 @@ public final class SessionRegistry implements Notifier {
             session.send(List.of(line));
         }
     }
+
+    /** Sends {@code farewell} to every connected trader and closes their connections. */
+    public void closeAll(String farewell) {
+        for (ClientSession session : sessions.values()) {
+            session.close(farewell);
+        }
+    }
 }

@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ExchangeServerTest {
 
@@ -34,6 +35,30 @@ class ExchangeServerTest {
     void stopServer() throws Exception {
         server.close();
         serverThread.join(2000);
+    }
+
+    @Test
+    void quitSaysByeAndClosesTheConnection() throws IOException {
+        try (TestClient client = new TestClient(server.port())) {
+            client.send("QUIT");
+
+            assertEquals("BYE", client.read());
+            assertNull(client.read());                           // null = the server closed the connection
+        }
+    }
+
+    @Test
+    void closeTellsConnectedTradersAndDisconnectsThem() throws IOException {
+        try (TestClient client = new TestClient(server.port())) {
+            client.send("ORDERS");                               // one round trip: the trader is now registered
+            assertEquals("ORDERS", client.read());
+            assertEquals("END", client.read());
+
+            server.close();
+
+            assertEquals("SERVER SHUTTING DOWN", client.read());
+            assertNull(client.read());
+        }
     }
 
     @Test

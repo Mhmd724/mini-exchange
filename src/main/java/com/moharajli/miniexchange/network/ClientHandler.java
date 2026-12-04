@@ -50,13 +50,11 @@ public class ClientHandler implements Runnable {
             ClientSession session = new ClientSession(out);
             sessions.register(ownerId, session);
             try {
-                String line;
-                while ((line = in.readLine()) != null) {
-                    if (line.isBlank()) {
-                        continue;
-                    }
-                    session.send(handle(line));
-                }
+                serve(in, session);
+            } catch (IOException e) {
+                if (!session.isClosed()) {
+                    throw e;                                     // a real error: logged below
+                }                                                // closed on purpose by the server: nothing to log
             } finally {
                 sessions.unregister(ownerId);
             }
@@ -65,11 +63,21 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    private List<String> handle(String line) {
-        try {
-            return executor.execute(parser.parse(line), ownerId);
-        } catch (IllegalArgumentException e) {
-            return List.of("ERROR " + e.getMessage());
+    private void serve(BufferedReader in, ClientSession session) throws IOException {
+        String line;
+        while ((line = in.readLine()) != null) {
+            if (line.isBlank()) {
+                continue;
+            }
+            try {
+                Command command = parser.parse(line);
+                session.send(executor.execute(command, ownerId));
+                if (command instanceof Quit) {
+                    return;                                      // the trader said goodbye: end this connection
+                }
+            } catch (IllegalArgumentException e) {
+                session.send(List.of("ERROR " + e.getMessage()));
+            }
         }
     }
 }

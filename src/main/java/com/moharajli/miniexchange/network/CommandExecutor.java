@@ -22,6 +22,7 @@ public class CommandExecutor {
             "BOOK",
             "ORDERS",
             "HELP",
+            "QUIT",
             "END");
 
     private final MatchingEngine engine;
@@ -44,6 +45,7 @@ public class CommandExecutor {
             case ShowBook show -> showBook();
             case ListOrders list -> listOrders(ownerId);
             case Help help -> HELP_LINES;
+            case Quit quit -> List.of("BYE");                    // ClientHandler then closes the connection
         };
     }
 

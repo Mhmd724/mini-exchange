@@ -81,6 +81,7 @@ public final class Exchange implements AutoCloseable {
 
     @Override
     public void close() {
+        LOG.info("Shutting down");
         try {
             server.close();
         } catch (IOException e) {
@@ -88,5 +89,6 @@ public final class Exchange implements AutoCloseable {
         }
         writer.close();
         repository.close();
+        LOG.info("Stopped");
     }
 }
