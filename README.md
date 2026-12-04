@@ -71,6 +71,7 @@ One command per line.
 | anything invalid | `ERROR <reason>` |
 
 A trade is reported as `TRADE <buyOrderId> <sellOrderId> <qty> <price>`, to **both** the buyer and the seller.
+Prices are in ticks of $0.01: `15000` = $150.00.
 When the server stops, every connected trader receives `SERVER SHUTTING DOWN`.
 
 > With `nc`, press **Enter** once after `BYE` (or `SERVER SHUTTING DOWN`) to get your prompt back.
@@ -132,6 +133,7 @@ make check      # lint the scripts + full build and tests: exactly what CI runs
 ## Known limitations (V1)
 - On restart, orders left open by the previous run are **cancelled**, not restored into the book.
 - If the process crashes (not a normal stop), events still waiting in the queue are lost.
+- No maximum price or quantity per order yet ("fat-finger" checks).
 - A client's identity is its connection: after reconnecting, it can no longer cancel its old orders.
 - One instrument only; prices and quantities are whole numbers.
 
