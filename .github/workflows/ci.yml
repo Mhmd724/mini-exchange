@@ -28,3 +28,4 @@ jobs:
         with:
           name: miniexchange-jar
           path: target/miniexchange.jar
+          retention-days: 10
