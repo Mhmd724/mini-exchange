@@ -4,6 +4,9 @@ import com.moharajli.miniexchange.common.Validation;
 import com.moharajli.miniexchange.engine.EventRecorder;
 import com.moharajli.miniexchange.engine.OrderEvent;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -17,6 +20,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class EventWriter implements EventRecorder, AutoCloseable {
 
+    private static final Logger LOG = LoggerFactory.getLogger(EventWriter.class);
     private static final long POLL_MILLIS = 50;
 
     private final EventRepository repository;
@@ -91,14 +95,14 @@ public final class EventWriter implements EventRecorder, AutoCloseable {
                 return;
             } catch (RepositoryException e) {
                 if (!e.retryable()) {
-                    System.err.println("Event rejected by the database, skipped: " + event + " (" + e.getMessage() + ")");
+                    LOG.error("Event rejected by the database, skipped: {}", event, e);
                     return;
                 }
                 if (!running) {
-                    System.err.println("Event not saved (shutting down): " + event);
+                    LOG.error("Event not saved (shutting down): {}", event);
                     return;
                 }
-                System.err.println("Could not save event, retrying in " + delay.toMillis() + " ms: " + e.getMessage());
+                LOG.warn("Could not save event, retrying in {} ms: {}", delay.toMillis(), e.getMessage());
                 Thread.sleep(delay.toMillis());
                 delay = nextDelay(delay);
             }

@@ -13,6 +13,9 @@ import com.moharajli.miniexchange.persistence.JdbcEventRepository;
 import com.moharajli.miniexchange.persistence.JdbcOrderRecovery;
 import com.moharajli.miniexchange.persistence.Schema;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -24,6 +27,7 @@ import java.time.Duration;
  */
 public final class Exchange implements AutoCloseable {
 
+    private static final Logger LOG = LoggerFactory.getLogger(Exchange.class);
     private static final int QUEUE_CAPACITY = 10_000;
     private static final Duration INITIAL_BACKOFF = Duration.ofMillis(100);
     private static final Duration MAX_BACKOFF = Duration.ofSeconds(5);
@@ -45,7 +49,7 @@ public final class Exchange implements AutoCloseable {
         JdbcOrderRecovery recovery = new JdbcOrderRecovery(connections);    // before the writer starts: nothing else writes yet
         int cancelled = recovery.cancelOpenOrders(clock.instant());
         if (cancelled > 0) {
-            System.out.println("Cancelled " + cancelled + " order(s) left open by the previous run");
+            LOG.warn("Cancelled {} order(s) left open by the previous run", cancelled);
         }
         IdGenerator orderIds = new IdGenerator(recovery.lastOrderId());
         IdGenerator ownerIds = new IdGenerator(recovery.lastOwnerId());
@@ -80,7 +84,7 @@ public final class Exchange implements AutoCloseable {
         try {
             server.close();
         } catch (IOException e) {
-            System.err.println("Could not close the server: " + e.getMessage());
+            LOG.warn("Could not close the server: {}", e.getMessage());
         }
         writer.close();
         repository.close();

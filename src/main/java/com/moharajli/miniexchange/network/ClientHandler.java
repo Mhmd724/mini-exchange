@@ -3,6 +3,9 @@ package com.moharajli.miniexchange.network;
 import com.moharajli.miniexchange.common.Validation;
 import com.moharajli.miniexchange.domain.OwnerId;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -13,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 public class ClientHandler implements Runnable {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ClientHandler.class);
 
     private final Socket socket;
     private final OwnerId ownerId;
@@ -56,7 +61,7 @@ public class ClientHandler implements Runnable {
                 sessions.unregister(ownerId);
             }
         } catch (IOException e) {
-            System.err.println("client connection error: " + e.getMessage());
+            LOG.info("Connection error for owner {}: {}", ownerId.value(), e.getMessage());
         }
     }
 
