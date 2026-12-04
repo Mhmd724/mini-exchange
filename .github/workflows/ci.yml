@@ -20,8 +20,8 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Test and build the jar
-        run: mvn -B verify
+      - name: Lint, test and build the jar
+        run: make check
 
       - name: Upload the jar
         uses: actions/upload-artifact@v7
