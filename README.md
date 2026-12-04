@@ -149,3 +149,6 @@ make check      # lint the scripts + full build and tests: exactly what CI runs
 - [x] Run scripts, logging, graceful shutdown, documentation
 
 **V2**: in planning. The task list will be published here when work starts.
+
+## License
+MIT. See [LICENSE](LICENSE).
